@@ -6005,8 +6005,9 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
                     g.coins += coins; msg("Du besegrade " + (md.boss ? md.n : md.n.toLowerCase()) + " och fick " + coins + " mynt.");
                     const loot = lRollLoot(md), got: string[] = []; let sold = 0;
                     for (const it of loot) {
-                      if (addItem(it)) got.push(LIT[it].n); else { const v = Math.max(1, Math.floor(LIT[it].v / 2)); g.coins += v; sold += v; }
-                      if (LIT[it].rare) { g.banner = { a: "SÄLLSYNT DROP!", b: "Du fick " + LIT[it].n + "!", at: g.time }; msg("SÄLLSYNT DROP! Du fick " + LIT[it].n + "!"); float("★ " + LIT[it].n, "#ffd76a", m.x, my + 1.0, m.z, 3); }
+                      const received = addItem(it);
+                      if (received) got.push(LIT[it].n); else { const v = Math.max(1, Math.floor(LIT[it].v / 2)); g.coins += v; sold += v; }
+                      if (received && LIT[it].rare) { g.banner = { a: "SÄLLSYNT DROP!", b: "Du fick " + LIT[it].n + "!", at: g.time }; msg("SÄLLSYNT DROP! Du fick " + LIT[it].n + "!"); float("★ " + LIT[it].n, "#ffd76a", m.x, my + 1.0, m.z, 3); }
                     }
                     if (got.length) msg("Byte: " + got.join(", ") + ".");
                     if (sold) msg("Packningen är full – resten såldes för " + sold + " mynt.");
