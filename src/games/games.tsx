@@ -6037,10 +6037,13 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
             if (A.ph > ph) {
               const ch = Math.max(0.35, Math.min(0.92, 0.4 + (lvl(s) - d.lvl) * 0.04));
               if (Math.random() < ch) {
-                addItem(d.item); addXp(s, d.xp);
-                if (e.kind === "fish") burst(e.x, 0.1, e.z, 14, lCol("#e0ecf0", 1.4), 2.2, false, 7, 0.05, 0.7);
-                msg("Du fick " + LIT[d.item].n.toLowerCase() + ".");
-                if (Math.random() < d.dep) { e.down = d.resp * (0.8 + Math.random() * 0.5); g.act = null; if (e.kind === "tree") burst(e.x, e.y + 3, e.z, 24, lCol("#7a8a3a"), 2.5, false, 4, 0.08, 1.2); }
+                if (!addItem(d.item)) { g.act = null; msg("Packningen blev full innan du hann samla in bytet."); }
+                else {
+                  addXp(s, d.xp);
+                  if (e.kind === "fish") burst(e.x, 0.1, e.z, 14, lCol("#e0ecf0", 1.4), 2.2, false, 7, 0.05, 0.7);
+                  msg("Du fick " + LIT[d.item].n.toLowerCase() + ".");
+                  if (Math.random() < d.dep) { e.down = d.resp * (0.8 + Math.random() * 0.5); g.act = null; if (e.kind === "tree") burst(e.x, e.y + 3, e.z, 24, lCol("#7a8a3a"), 2.5, false, 4, 0.08, 1.2); }
+                }
               }
             }
             A.ph = ph;
