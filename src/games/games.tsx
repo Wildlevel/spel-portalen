@@ -5593,17 +5593,18 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
         const o = JSON.parse(raw) as { d: string; s: string };
         if (typeof o.d !== "string" || lSig(o.d + "|lykta|" + o.d.length) !== o.s) return false;
         const d = JSON.parse(o.d) as { ver?: number; inv: (string | null)[]; bank: Record<string, number>; coins: number; xp: Record<LSkill, number>; eq: { w: string | null; a: string | null }; q: number[]; qk: number; boss: number; px: number; pz: number; hp: number };
+        const safeInt = (v: unknown, fallback = 0, max = Number.MAX_SAFE_INTEGER) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : fallback;
         g.inv = new Array(20).fill(null).map((_, i) => (d.inv && typeof d.inv[i] === "string" && LIT[d.inv[i] as string] ? d.inv[i] : null));
-        g.bank = {}; for (const k in d.bank || {}) if (LIT[k] && d.bank[k] > 0) g.bank[k] = Math.floor(d.bank[k]);
-        g.coins = Math.max(0, Math.floor(d.coins || 0));
-        for (const s of L_SKILLS) g.xp[s] = Math.max(0, Math.floor((d.xp && d.xp[s]) || 0));
+        g.bank = {}; for (const k in d.bank || {}) { const amount = safeInt(d.bank[k]); if (LIT[k] && amount > 0) g.bank[k] = amount; }
+        g.coins = safeInt(d.coins);
+        for (const s of L_SKILLS) g.xp[s] = safeInt(d.xp && d.xp[s]);
         g.eq = { w: d.eq && d.eq.w && LIT[d.eq.w] ? d.eq.w : null, a: d.eq && d.eq.a && LIT[d.eq.a] ? d.eq.a : null };
-        g.q = [0, 1, 2].map((i) => Math.max(0, Math.min(2, Math.floor((d.q && d.q[i]) || 0))));
-        g.qk = Math.max(0, Math.min(3, Math.floor(d.qk || 0))); g.boss = d.boss ? 1 : 0;
+        g.q = [0, 1, 2].map((i) => safeInt(d.q && d.q[i], 0, 2));
+        g.qk = safeInt(d.qk, 0, 3); g.boss = d.boss === 1 ? 1 : 0;
         // saves from the first, smaller valley are shifted into the expanded world
         const sx = Number(d.px) + (d.ver === 2 ? 0 : L_OFF), sz = Number(d.pz) + (d.ver === 2 ? 0 : L_OFF);
         if (isFinite(sx) && isFinite(sz) && sx > 0 && sz > 0 && sx < LN && sz < LN && W.walk[Math.floor(sz) * LN + Math.floor(sx)]) { g.px = sx; g.pz = sz; }
-        g.hp = Math.max(1, Math.min(maxHp(), Math.floor(d.hp || maxHp())));
+        g.hp = Math.max(1, Math.min(maxHp(), safeInt(d.hp, maxHp())));
         return true;
       } catch { return false; }
     };
