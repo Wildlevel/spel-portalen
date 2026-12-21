@@ -5001,19 +5001,33 @@ function lBuildWorld(): LWorld {
 /* ---------- GL helpers ---------- */
 type LMesh = { b: WebGLBuffer; n: number; stride: number };
 function lProg(gl: WebGLRenderingContext, vs: string, fs: string, attrs: string[]) {
-  const mk = (t: number, s: string) => {
-    const sh = gl.createShader(t) as WebGLShader;
-    gl.shaderSource(sh, s); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error("shader: " + gl.getShaderInfoLog(sh));
-    return sh;
-  };
-  const p = gl.createProgram() as WebGLProgram;
-  gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
-  attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link: " + gl.getProgramInfoLog(p));
-  const cache: Record<string, WebGLUniformLocation | null> = {};
-  return { p, u: (n: string) => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(p, n))) };
+  const shaders: WebGLShader[] = [];
+  let p: WebGLProgram | null = null;
+  try {
+    const mk = (t: number, source: string) => {
+      const sh = gl.createShader(t);
+      if (!sh) throw new Error("Kunde inte skapa shader.");
+      shaders.push(sh);
+      gl.shaderSource(sh, source); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error("shader: " + gl.getShaderInfoLog(sh));
+      return sh;
+    };
+    p = gl.createProgram();
+    if (!p) throw new Error("Kunde inte skapa WebGL-program.");
+    gl.attachShader(p, mk(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+    attrs.forEach((a, i) => gl.bindAttribLocation(p as WebGLProgram, i, a));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link: " + gl.getProgramInfoLog(p));
+    shaders.forEach(sh => { gl.detachShader(p as WebGLProgram, sh); gl.deleteShader(sh); });
+    const program = p;
+    const cache: Record<string, WebGLUniformLocation | null> = {};
+    return { p: program, u: (n: string) => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(program, n))) };
+  } catch (error) {
+    shaders.forEach(sh => gl.deleteShader(sh));
+    if (p) gl.deleteProgram(p);
+    throw error;
+  }
 }
 function lUpload(gl: WebGLRenderingContext, d: number[], stride = 10): LMesh {
   const b = gl.createBuffer() as WebGLBuffer;
@@ -5636,13 +5650,14 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
         const o = JSON.parse(raw) as { d: string; s: string };
         if (typeof o.d !== "string" || lSig(o.d + "|lykta|" + o.d.length) !== o.s) return false;
         const d = JSON.parse(o.d) as { ver?: number; inv: (string | null)[]; bank: Record<string, number>; coins: number; xp: Record<LSkill, number>; eq: { w: string | null; a: string | null }; q: number[]; qk: number; boss: number; px: number; pz: number; hp: number };
+        const safeInt = (v: unknown, fallback = 0, max = Number.MAX_SAFE_INTEGER) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : fallback;
         g.inv = new Array(20).fill(null).map((_, i) => (d.inv && typeof d.inv[i] === "string" && LIT[d.inv[i] as string] ? d.inv[i] : null));
-        g.bank = {}; for (const k in d.bank || {}) if (LIT[k] && d.bank[k] > 0) g.bank[k] = Math.floor(d.bank[k]);
-        g.coins = Math.max(0, Math.floor(d.coins || 0));
-        for (const s of L_SKILLS) g.xp[s] = Math.max(0, Math.floor((d.xp && d.xp[s]) || 0));
+        g.bank = {}; for (const k in d.bank || {}) { const amount = safeInt(d.bank[k]); if (LIT[k] && amount > 0) g.bank[k] = amount; }
+        g.coins = safeInt(d.coins);
+        for (const s of L_SKILLS) g.xp[s] = safeInt(d.xp && d.xp[s]);
         g.eq = { w: d.eq && d.eq.w && LIT[d.eq.w] ? d.eq.w : null, a: d.eq && d.eq.a && LIT[d.eq.a] ? d.eq.a : null };
-        g.q = [0, 1, 2].map((i) => Math.max(0, Math.min(2, Math.floor((d.q && d.q[i]) || 0))));
-        g.qk = Math.max(0, Math.min(3, Math.floor(d.qk || 0))); g.boss = d.boss ? 1 : 0;
+        g.q = [0, 1, 2].map((i) => safeInt(d.q && d.q[i], 0, 2));
+        g.qk = safeInt(d.qk, 0, 3); g.boss = d.boss === 1 ? 1 : 0;
         // saves from the first, smaller valley are shifted into the expanded world
         const sx = Number(d.px) + (d.ver === 2 ? 0 : L_OFF), sz = Number(d.pz) + (d.ver === 2 ? 0 : L_OFF);
         if (isFinite(sx) && isFinite(sz) && sx > 0 && sz > 0 && sx < LN && sz < LN && W.walk[Math.floor(sz) * LN + Math.floor(sx)]) { g.px = sx; g.pz = sz; }
@@ -5891,9 +5906,10 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
       if (!addItem(id)) { msg("Packningen är full."); return; }
       g.eq[slot] = null; g.dirty = true;
     };
-    api.deposit = (i?: number | string) => { const k = Number(i); const id = g.inv[k]; if (!id) return; g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; g.dirty = true; };
-    api.depositAll = () => { g.inv.forEach((id, k) => { if (id) { g.bank[id] = (g.bank[id] || 0) + 1; g.inv[k] = null; } }); g.dirty = true; };
-    api.depositItem = (a?: number | string) => { const [id, ns] = String(a).split("|"); let n = Number(ns) || 1; g.inv.forEach((x, k) => { if (x === id && n > 0) { g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; n--; } }); g.dirty = true; };
+    const bankCanStore = (id: string) => !!g.bank[id] || Object.keys(g.bank).length < 200;
+    api.deposit = (i?: number | string) => { const k = Number(i); const id = g.inv[k]; if (!id) return; if (!bankCanStore(id)) { msg("Banken är full. Ta bort en föremålstyp innan du sätter in fler."); return; } g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; g.dirty = true; };
+    api.depositAll = () => { let stored = 0, skipped = 0; g.inv.forEach((id, k) => { if (!id) return; if (!bankCanStore(id)) { skipped++; return; } g.bank[id] = (g.bank[id] || 0) + 1; g.inv[k] = null; stored++; }); if (skipped) msg("Banken är full. " + skipped + " föremål blev kvar i packningen."); else if (stored) msg("Du satte in " + stored + " föremål i banken."); g.dirty = true; };
+    api.depositItem = (a?: number | string) => { const [id, ns] = String(a).split("|"); let n = Number(ns) || 1, stored = 0; if (!bankCanStore(id)) { msg("Banken är full. Föremålet blev kvar i packningen."); return; } g.inv.forEach((x, k) => { if (x === id && n > 0) { g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; n--; stored++; } }); if (stored) g.dirty = true; };
     api.withdrawN = (a?: number | string) => { const [id, ns] = String(a).split("|"); let n = Math.min(Number(ns) || 1, g.bank[id] || 0), got = 0; while (n > 0 && addItem(id)) { g.bank[id]--; n--; got++; } if (!g.bank[id]) delete g.bank[id]; if (n > 0 && !got) msg("Packningen är full."); else if (n > 0) msg("Packningen blev full."); g.dirty = true; };
     api.withdraw = (id?: number | string) => { const s = String(id); if (!g.bank[s]) return; if (!addItem(s)) { msg("Packningen är full."); return; } g.bank[s]--; if (!g.bank[s]) delete g.bank[s]; };
     api.buy = (id?: number | string) => {
@@ -5914,11 +5930,11 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
     api.dlg = (a?: number | string) => {
       const s = String(a);
       if (s === "q0start") { g.q[0] = 1; msg("Nytt uppdrag: Ved inför vintern"); }
-      else if (s === "q0done" && invCount("bjorkved") >= 5) { removeItems("bjorkved", 5); g.q[0] = 2; g.coins += 60; addXp("hugg", 150); g.banner = { a: "Uppdrag klart!", b: "Ved inför vintern", at: g.time }; msg("Uppdrag klart! Du får 60 mynt."); }
+      else if (s === "q0done" && g.q[0] === 1 && invCount("bjorkved") >= 5) { removeItems("bjorkved", 5); g.q[0] = 2; g.coins += 60; addXp("hugg", 150); g.banner = { a: "Uppdrag klart!", b: "Ved inför vintern", at: g.time }; msg("Uppdrag klart! Du får 60 mynt."); }
       else if (s === "q1start") { g.q[1] = 1; msg("Nytt uppdrag: Fiskarens kvällsmat"); }
-      else if (s === "q1done" && invCount("abborre") >= 3) { removeItems("abborre", 3); g.q[1] = 2; g.coins += 80; addXp("mat", 150); addXp("fiske", 150); g.banner = { a: "Uppdrag klart!", b: "Fiskarens kvällsmat", at: g.time }; msg("Uppdrag klart! Du får 80 mynt."); }
+      else if (s === "q1done" && g.q[1] === 1 && invCount("abborre") >= 3) { removeItems("abborre", 3); g.q[1] = 2; g.coins += 80; addXp("mat", 150); addXp("fiske", 150); g.banner = { a: "Uppdrag klart!", b: "Fiskarens kvällsmat", at: g.time }; msg("Uppdrag klart! Du får 80 mynt."); }
       else if (s === "q2start") { g.q[2] = 1; msg("Nytt uppdrag: Stråtrövarna i Brända marken"); }
-      else if (s === "q2done" && g.qk >= 3 && g.boss) { g.q[2] = 2; g.coins += 500; addXp("strid", 1500); g.banner = { a: "Lyktdalens hjälte!", b: "Stråtrövarna är besegrade", at: g.time }; msg("Uppdrag klart! Du får 500 mynt."); }
+      else if (s === "q2done" && g.q[2] === 1 && g.qk >= 3 && g.boss) { g.q[2] = 2; g.coins += 500; addXp("strid", 1500); g.banner = { a: "Lyktdalens hjälte!", b: "Stråtrövarna är besegrade", at: g.time }; msg("Uppdrag klart! Du får 500 mynt."); }
       g.dirty = true; saveNow();
       setDlg(null); setPanel(null);
     };
@@ -5943,9 +5959,16 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
     const onUp = (e: globalThis.PointerEvent) => {
       const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
       if (p && !dragged && ptrs.size === 0) { const r = cv.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); }
+      if (ptrs.size === 0) { pinch0 = 0; dragged = false; }
+    };
+    // A cancelled touch is not a tap; it can happen during app switching or interrupted gestures.
+    const onCancel = (e: globalThis.PointerEvent) => {
+      ptrs.delete(e.pointerId);
+      if (ptrs.size === 0) { pinch0 = 0; dragged = false; }
+      else if (ptrs.size === 1) { pinch0 = 0; dragged = true; }
     };
     const onWheel = (e: WheelEvent) => { e.preventDefault(); g.cam.dist = Math.max(6, Math.min(26, g.cam.dist * Math.exp(e.deltaY * 0.001))); };
-    cv.addEventListener("pointerdown", onDown); cv.addEventListener("pointermove", onMove); cv.addEventListener("pointerup", onUp); cv.addEventListener("pointercancel", onUp);
+    cv.addEventListener("pointerdown", onDown); cv.addEventListener("pointermove", onMove); cv.addEventListener("pointerup", onUp); cv.addEventListener("pointercancel", onCancel);
     cv.addEventListener("wheel", onWheel, { passive: false });
 
     /* ----- labels ----- */
@@ -6458,7 +6481,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
       alive = false; cancelAnimationFrame(raf);
       if (g.playing) saveNow();
       document.removeEventListener("visibilitychange", onHide);
-      cv.removeEventListener("pointerdown", onDown); cv.removeEventListener("pointermove", onMove); cv.removeEventListener("pointerup", onUp); cv.removeEventListener("pointercancel", onUp); cv.removeEventListener("wheel", onWheel);
+      cv.removeEventListener("pointerdown", onDown); cv.removeEventListener("pointermove", onMove); cv.removeEventListener("pointerup", onUp); cv.removeEventListener("pointercancel", onCancel); cv.removeEventListener("wheel", onWheel);
       labels.forEach((l) => l.remove()); g.floats.forEach((f) => f.el.remove());
       mpLocalOv.tag.remove(); mpLocalOv.bub.remove(); for (const o2 of mpOv.values()) { o2.tag.remove(); o2.bub.remove(); }
       const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
@@ -6794,7 +6817,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
     </div>
   ) : null;
   const mp = mpRef.current;
-  const mpOnline = mp ? mp.remotes.size + 1 : 1;
+  const mpOnline = mp && mp.connected ? mp.remotes.size + 1 : 0;
   const sendChatMsg = () => { const t = chatText.trim(); if (!t || !mp) return; mp.sendChat(t); setChatText(""); };
   const tabs: [LPanel, string, string][] = [["inv", "bag", "Packning"], ["skills", "stats", "Färdigheter"], ["gear", "shield", "Utrustning"], ["quests", "scroll", "Uppdrag"]];
   const recent = g ? g.msgs.filter((m) => now - m.at < 7).slice(-3) : [];
@@ -6831,7 +6854,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
             <div data-testid="lykt-chat" style={{ ...glass, position: "absolute", left: 10, right: 10, maxWidth: 380, bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)", background: "rgba(16,18,20,0.86)", padding: 8, display: "flex", flexDirection: "column", gap: 6, zIndex: 5 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <b style={{ fontSize: 14 }}>Chatt</b>
-                <span style={{ fontSize: 12, color: sub }}>· {mpOnline} online</span>
+                <span style={{ fontSize: 12, color: sub }}>· {mp && mp.connected ? mpOnline + " online" : "Offline"}</span>
                 <div style={{ flex: 1 }} />
                 {mp ? (editName ? (
                   <form onSubmit={(e) => { e.preventDefault(); mp.setName(nameDraft); setEditName(false); }} style={{ display: "flex", gap: 4 }}>
