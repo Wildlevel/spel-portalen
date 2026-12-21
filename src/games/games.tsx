@@ -4429,6 +4429,12 @@ function lgBirch(mb: LMB, seed: number) {
     const dark = r() < 0.35;
     mb.cyl(0, (t * H), 0, rr, rr2, H / segs, 7, dark ? lCol("#3a3632") : lCol("#d8d4ca", 0.85 + r() * 0.2), 8, false);
   }
+  // Small irregular bark knots break up the clean, repeated trunk silhouette.
+  for (let i = 0; i < 5; i++) {
+    const a = r() * Math.PI * 2, y = 0.8 + r() * (H - 1.4), d = 0.158 * (1 - (y / H) * 0.6);
+    const k = 0.035 + r() * 0.018;
+    mb.blob(Math.cos(a) * d, y, Math.sin(a) * d, k, 0.07 + r() * 0.045, 0.025, 3, 5, 0.2, seed * 17 + i, () => lCol("#655d53"), 2);
+  }
   const lc = lCol("#34441e"), lc2 = lCol("#4e5e26");
   lCanopy = [0, H * 0.72, 0];
   for (let i = 0; i < 24; i++) {
