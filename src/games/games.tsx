@@ -5111,8 +5111,14 @@ function lHuman(D: LDraw, U: LUnit, R0: LM4, L: LLook, a: LAnim) {
   if (L.swest) D(U.torso, lmT(tor, 0, -0.2, 0, 0, 0, 0, 0.44, 0.8, 0.29), lJit(L.hat || shirt, 0.9));
   if (a.armor) D(U.torso, lmT(tor, 0, 0.36, 0, 0, 0, 0, 0.42, 0.18, 0.27), lJit(a.armor, 0.8));
   if (L.cape) {
-    const cp = lmT(tor, 0, 0.55, -0.12, 0.1 + a.mov * 0.25 + Math.sin(a.time * 1.7) * 0.03, 0, 0, 1, 1, 1);
-    D(U.cube, lmT(cp, 0, -0.42, -0.02, 0, 0, 0, 0.34, 0.86, 0.02), L.cape);
+    const wind = Math.sin(a.time * 1.7 + a.walk * 0.12) * (0.035 + a.mov * 0.075);
+    const cp = lmT(tor, 0, 0.55, -0.12, 0.1 + a.mov * 0.25 + wind, 0, 0, 1, 1, 1);
+    // A few overlapping cloth panels give the cape a softer, less cardboard silhouette.
+    for (let i = 0; i < 4; i++) {
+      const t = i / 3, sway = wind * (0.35 + t * 1.8);
+      const panel = lmT(cp, 0, -0.12 - t * 0.2, -0.018 - t * 0.012, sway, 0, Math.sin(a.time * 1.35 + i * 0.7) * t * 0.035, 0.34 - t * 0.025, 0.24, 0.018);
+      D(U.cube, panel, i === 3 ? lJit(L.cape, 0.78) : L.cape);
+    }
   }
   D(U.limb, lmT(tor, 0, 0.7, 0.0, 0, 0, 0, 0.075, 0.12, 0.075), L.skin);
   const head = lmT(tor, 0, 0.79, 0.01, a.act === "fish" ? 0.15 : 0, Math.sin(a.time * 0.45) * 0.28 * (1 - Math.min(1, a.mov)) * (a.act ? 0 : 1), 0, 1, 1, 1);
