@@ -113,6 +113,8 @@ export function startLyktdalenMultiplayer(): MpHandle {
         if (now - r.seen > 20000) { remotes.delete(r.id); known.delete(r.id); h.version++; }
       }
       for (const [k2, b] of bubbles) if (now > b.until) bubbles.delete(k2);
+      // Keep the latest local position while disconnected so a reconnect never announces 0,0.
+      if (local) lastLocal = { ...local };
       if (!local || !ch || !joined) return;
       sendAcc += dt;
       if (sendAcc < 1 / 12) return;
