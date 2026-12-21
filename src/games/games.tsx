@@ -6075,9 +6075,13 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
               A.ph = g.animT;
               if (A.t >= (smith ? 2.4 : 1.6)) {
                 A.t = 0;
-                for (const k in rec.need) removeItems(k, rec.need[k]);
-                addItem(rec.out); addXp("smide", rec.xp); msg("Du " + (smith ? "smider" : "smälter fram") + " " + LIT[rec.out].n.toLowerCase() + ".");
-                if (!smith && st) burst(st.x, st.y + 0.8, st.z + 0.6, 12, lCol("#ff8a3a", 3), 1.5, true, -1, 0.04, 0.7);
+                // Keep the ingredients if the result cannot fit in the inventory.
+                if (!freeSlots()) { g.act = null; msg("Packningen är full. Gör plats innan du tillverkar."); }
+                else {
+                  for (const k in rec.need) removeItems(k, rec.need[k]);
+                  addItem(rec.out); addXp("smide", rec.xp); msg("Du " + (smith ? "smider" : "smälter fram") + " " + LIT[rec.out].n.toLowerCase() + ".");
+                  if (!smith && st) burst(st.x, st.y + 0.8, st.z + 0.6, 12, lCol("#ff8a3a", 3), 1.5, true, -1, 0.04, 0.7);
+                }
               }
             }
           }
