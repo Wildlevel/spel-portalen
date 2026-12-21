@@ -4103,12 +4103,19 @@ void main(){
   vec3 c=skyCol(d);
   if(d.y>0.0){
     vec2 cp=d.xz/(d.y+0.12)*1.6+vec2(uTime*0.006,uTime*0.002);
-    float cl=smoothstep(0.48,0.8,fbm(cp))*smoothstep(0.0,0.2,d.y);
-    float lit=0.75+0.35*max(dot(d,uSun),0.0);
-    c=mix(c,vec3(0.86,0.82,0.78)*lit,cl*0.7);
+    float cloudNoise=fbm(cp)+vn(cp*2.6+vec2(-uTime*0.012,uTime*0.008))*0.13;
+    float cl=smoothstep(0.47,0.81,cloudNoise)*smoothstep(0.0,0.2,d.y);
+    float edge=clamp((cloudNoise-0.43)*5.0,0.0,1.0)*(1.0-cl);
+    float sunLight=max(dot(d,uSun),0.0);
+    float lit=0.72+0.38*sunLight;
+    vec3 cloudCol=mix(vec3(0.56,0.64,0.73),vec3(0.98,0.86,0.69),pow(sunLight,2.0));
+    c=mix(c,cloudCol*lit,cl*0.72);
+    c+=vec3(0.20,0.25,0.31)*edge*smoothstep(0.0,0.35,d.y)*0.22;
+    float horizonGlow=pow(1.0-smoothstep(0.02,0.55,d.y),2.0)*(0.35+0.65*sunLight);
+    c+=vec3(0.16,0.075,0.035)*horizonGlow*0.32;
   }
   float sd=max(dot(d,uSun),0.0);
-  c+=vec3(1.0,0.85,0.6)*smoothstep(0.9985,0.9995,sd)*6.0;
+  c+=vec3(1.0,0.78,0.48)*(pow(sd,5.0)*0.22+smoothstep(0.9985,0.9995,sd)*6.0);
   gl_FragColor=vec4(tone(c),1.0);
 }`;
 
