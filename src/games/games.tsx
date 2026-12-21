@@ -4075,14 +4075,20 @@ varying vec2 vQ; uniform mat4 uInv;
 void main(){
   vec4 w=uInv*vec4(vQ,1.0,1.0); vec3 d=normalize(w.xyz/w.w-uCam);
   vec3 c=skyCol(d);
+  float sd=max(dot(d,uSun),0.0);
   if(d.y>0.0){
     vec2 cp=d.xz/(d.y+0.12)*1.6+vec2(uTime*0.006,uTime*0.002);
-    float cl=smoothstep(0.48,0.8,fbm(cp))*smoothstep(0.0,0.2,d.y);
-    float lit=0.75+0.35*max(dot(d,uSun),0.0);
-    c=mix(c,vec3(0.86,0.82,0.78)*lit,cl*0.7);
+    float cloudMask=smoothstep(0.48,0.8,fbm(cp))*smoothstep(0.0,0.2,d.y);
+    float highCloud=smoothstep(0.62,0.84,fbm(cp*2.15+vec2(4.7,-2.3)))*0.18*smoothstep(0.04,0.3,d.y);
+    float cloud=clamp(cloudMask*0.68+highCloud,0.0,0.82);
+    float sunlit=0.72+0.42*pow(sd,1.5);
+    vec3 cloudCol=mix(vec3(0.43,0.48,0.55),vec3(0.98,0.87,0.72),pow(sd,1.4));
+    c=mix(c,cloudCol*sunlit,cloud);
+    float horizonGlow=exp(-abs(d.y)*10.0)*smoothstep(-0.08,0.22,d.y);
+    c+=vec3(0.12,0.065,0.028)*horizonGlow*(0.35+0.65*sd);
   }
-  float sd=max(dot(d,uSun),0.0);
   c+=vec3(1.0,0.85,0.6)*smoothstep(0.9985,0.9995,sd)*6.0;
+  c+=vec3(0.16,0.09,0.045)*pow(sd,8.0)*0.18;
   gl_FragColor=vec4(tone(c),1.0);
 }`;
 
