@@ -4034,6 +4034,10 @@ void main(){
     if(vM>1.75&&vM<2.5){ dif=max(ndl*0.7+0.3,0.0); base*=(0.75+0.4*vn(vW.xz*1.7+vW.y*2.0))*(0.62+0.6*vn(vec2(vW.x-vW.z,vW.y)*9.0))*(0.7+0.45*vn(vec2(vW.x+vW.z,vW.y)*23.0)); }
     else dif=max(ndl,0.0);
     vec3 hemi=mix(uGnd,uSky,n.y*0.5+0.5);
+    // Soft warm bounce keeps shadowed forest and village surfaces readable.
+    float groundBounce=exp(-max(vW.y,0.0)*0.22)*max(n.y,0.0);
+    hemi+=vec3(0.045,0.034,0.021)*groundBounce;
+    hemi+=uSunCol*0.018;
     float ao=vM>0.5&&vM<1.75?1.0:clamp(0.55+vW.y*0.25,0.6,1.0);
     col=base*(uSunCol*dif*sh+hemi*ao);
     vec3 v=normalize(uCam-vW); vec3 hv=normalize(v+uSun);
