@@ -6506,7 +6506,8 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
   const grid = (children: ReactNode) => <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>{children}</div>;
   const recipeRows = (smith: boolean) => (smith ? L_SMITH : L_SMELT).map((r, i) => {
     const have = Object.keys(r.need).map((k) => (g ? g.inv.filter((x) => x === k).length : 0) + "/" + r.need[k] + " " + LIT[k].n.toLowerCase()).join(", ");
-    const ok = lv("smide") >= r.lvl && !!g?.inv.some((x) => !x) && Object.keys(r.need).every((k) => (g ? g.inv.filter((x) => x === k).length : 0) >= r.need[k]);
+    const freedSlots = Object.values(r.need).reduce((sum, count) => sum + count, 0);
+    const ok = lv("smide") >= r.lvl && !!g && (g.inv.some((x) => !x) || freedSlots > 0) && Object.keys(r.need).every((k) => g.inv.filter((x) => x === k).length >= r.need[k]);
     return (
       <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 4px", borderBottom: "1px solid rgba(255,255,255,0.06)", opacity: lv("smide") >= r.lvl ? 1 : 0.5 }}>
         <LIco k={LIT[r.out].ic} c={LIT[r.out].c} s={30} />
