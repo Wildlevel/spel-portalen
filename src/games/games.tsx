@@ -5875,7 +5875,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
       else if (s === "q1start") { g.q[1] = 1; msg("Nytt uppdrag: Fiskarens kvällsmat"); }
       else if (s === "q1done" && g.q[1] === 1 && invCount("abborre") >= 3) { removeItems("abborre", 3); g.q[1] = 2; g.coins += 80; addXp("mat", 150); addXp("fiske", 150); g.banner = { a: "Uppdrag klart!", b: "Fiskarens kvällsmat", at: g.time }; msg("Uppdrag klart! Du får 80 mynt."); }
       else if (s === "q2start") { g.q[2] = 1; msg("Nytt uppdrag: Stråtrövarna i Brända marken"); }
-      else if (s === "q2done" && g.qk >= 3 && g.boss) { g.q[2] = 2; g.coins += 500; addXp("strid", 1500); g.banner = { a: "Lyktdalens hjälte!", b: "Stråtrövarna är besegrade", at: g.time }; msg("Uppdrag klart! Du får 500 mynt."); }
+      else if (s === "q2done" && g.q[2] === 1 && g.qk >= 3 && g.boss) { g.q[2] = 2; g.coins += 500; addXp("strid", 1500); g.banner = { a: "Lyktdalens hjälte!", b: "Stråtrövarna är besegrade", at: g.time }; msg("Uppdrag klart! Du får 500 mynt."); }
       g.dirty = true; saveNow();
       setDlg(null); setPanel(null);
     };
