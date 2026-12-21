@@ -3877,11 +3877,27 @@ float shadowAt(vec4 lp,float bias){
   float fade=smoothstep(0.85,0.99,max(abs(p.x-0.5),abs(p.y-0.5))*2.0);
   return mix(s*0.25,1.0,fade);
 }
-vec3 tone(vec3 c){ c=c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14); return pow(clamp(c,0.0,1.0),vec3(1.0/2.2)); }
+vec3 tone(vec3 c){
+  // Filmic ACES curve with restrained fantasy color grading.
+  c=c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14);
+  c=clamp(c,0.0,1.0);
+  float lum=dot(c,vec3(0.2126,0.7152,0.0722));
+  vec3 shadows=c*vec3(0.91,0.98,1.08);
+  vec3 highlights=c*vec3(1.08,1.025,0.91);
+  c=mix(shadows,highlights,smoothstep(0.18,0.82,lum));
+  c=mix(vec3(lum),c,1.10);
+  c=(c-0.5)*1.045+0.5;
+  return pow(clamp(c,0.0,1.0),vec3(1.0/2.2));
+}
 vec3 fogit(vec3 col,vec3 wp){
   vec3 v=wp-uCam; float d=length(v);
-  float f=(1.0-exp(-max(d-72.0,0.0)*0.006))*0.5;
-  return mix(col,skyCol(normalize(vec3(v.x,max(v.y,0.0)*0.2,v.z)))*0.92,f);
+  float f=(1.0-exp(-max(d-64.0,0.0)*0.007))*0.54;
+  vec3 viewDir=normalize(vec3(v.x,max(v.y,0.0)*0.2,v.z));
+  vec3 atmosphere=skyCol(viewDir)*0.92;
+  // A subtle warm horizon lift keeps distant terrain readable without flattening depth.
+  float horizon=pow(1.0-abs(viewDir.y),3.0);
+  atmosphere=mix(atmosphere,atmosphere+vec3(0.045,0.028,0.012),horizon*0.35);
+  return mix(col,atmosphere,clamp(f,0.0,0.62));
 }
 float h21(vec2 p){ p=fract(p*vec2(0.1031,0.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
