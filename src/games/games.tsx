@@ -4964,19 +4964,33 @@ function lBuildWorld(): LWorld {
 /* ---------- GL helpers ---------- */
 type LMesh = { b: WebGLBuffer; n: number; stride: number };
 function lProg(gl: WebGLRenderingContext, vs: string, fs: string, attrs: string[]) {
-  const mk = (t: number, s: string) => {
-    const sh = gl.createShader(t) as WebGLShader;
-    gl.shaderSource(sh, s); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error("shader: " + gl.getShaderInfoLog(sh));
-    return sh;
-  };
-  const p = gl.createProgram() as WebGLProgram;
-  gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
-  attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link: " + gl.getProgramInfoLog(p));
-  const cache: Record<string, WebGLUniformLocation | null> = {};
-  return { p, u: (n: string) => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(p, n))) };
+  const shaders: WebGLShader[] = [];
+  let p: WebGLProgram | null = null;
+  try {
+    const mk = (t: number, source: string) => {
+      const sh = gl.createShader(t);
+      if (!sh) throw new Error("Kunde inte skapa shader.");
+      shaders.push(sh);
+      gl.shaderSource(sh, source); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error("shader: " + gl.getShaderInfoLog(sh));
+      return sh;
+    };
+    p = gl.createProgram();
+    if (!p) throw new Error("Kunde inte skapa WebGL-program.");
+    gl.attachShader(p, mk(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+    attrs.forEach((a, i) => gl.bindAttribLocation(p as WebGLProgram, i, a));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link: " + gl.getProgramInfoLog(p));
+    shaders.forEach(sh => { gl.detachShader(p as WebGLProgram, sh); gl.deleteShader(sh); });
+    const program = p;
+    const cache: Record<string, WebGLUniformLocation | null> = {};
+    return { p: program, u: (n: string) => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(program, n))) };
+  } catch (error) {
+    shaders.forEach(sh => gl.deleteShader(sh));
+    if (p) gl.deleteProgram(p);
+    throw error;
+  }
 }
 function lUpload(gl: WebGLRenderingContext, d: number[], stride = 10): LMesh {
   const b = gl.createBuffer() as WebGLBuffer;
