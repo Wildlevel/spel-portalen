@@ -70,6 +70,8 @@ export function startLyktdalenMultiplayer(): MpHandle {
   let ch: RealtimeChannel | null = null;
   let disposed = false;
   let joined = false;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let reconnectAttempts = 0;
   let lastSent = 0, lastTrack = 0;
   let prev: MpLocal | null = null;
   let sendAcc = 0;
@@ -121,7 +123,8 @@ export function startLyktdalenMultiplayer(): MpHandle {
     },
     dispose() {
       disposed = true;
-      if (ch) { const c = ch; ch = null; try { c.untrack().catch(() => undefined); } catch { /* ignore */ } supabase.removeChannel(c).catch(() => undefined); }
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (ch) { const c = ch; ch = null; joined = false; try { c.untrack().catch(() => undefined); } catch { /* ignore */ } supabase.removeChannel(c).catch(() => undefined); }
       remotes.clear();
     },
   };
@@ -205,8 +208,21 @@ export function startLyktdalenMultiplayer(): MpHandle {
     h.version++;
   };
 
+  const scheduleReconnect = () => {
+    if (disposed || reconnectTimer) return;
+    joined = false;
+    h.connected = false;
+    h.version++;
+    const delay = Math.min(15000, 1000 * Math.pow(2, Math.min(reconnectAttempts, 4)));
+    reconnectAttempts++;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      if (!disposed && !ch) connect();
+    }, delay);
+  };
+
   const connect = () => {
-    if (disposed) return;
+    if (disposed || ch) return;
     const c = supabase.channel("lyktdalen-world-1", { config: { presence: { key: id }, broadcast: { self: false } } });
     ch = c;
     c.on("presence", { event: "sync" }, syncPresence);
@@ -229,11 +245,16 @@ export function startLyktdalenMultiplayer(): MpHandle {
     c.subscribe((status) => {
       if (disposed || ch !== c) return;
       if (status === "SUBSCRIBED") {
+        reconnectAttempts = 0;
         joined = true; h.connected = true; h.version++;
         track(true);
         c.send({ type: "broadcast", event: "hello", payload: { id } }).catch(() => undefined);
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        joined = false; h.connected = false; h.version++;
+        if (ch === c) {
+          ch = null;
+          scheduleReconnect();
+          supabase.removeChannel(c).catch(() => undefined);
+        }
       }
     });
   };
