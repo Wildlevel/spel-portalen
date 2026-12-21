@@ -5849,9 +5849,10 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
       if (!addItem(id)) { msg("Packningen är full."); return; }
       g.eq[slot] = null; g.dirty = true;
     };
-    api.deposit = (i?: number | string) => { const k = Number(i); const id = g.inv[k]; if (!id) return; g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; g.dirty = true; };
-    api.depositAll = () => { g.inv.forEach((id, k) => { if (id) { g.bank[id] = (g.bank[id] || 0) + 1; g.inv[k] = null; } }); g.dirty = true; };
-    api.depositItem = (a?: number | string) => { const [id, ns] = String(a).split("|"); let n = Number(ns) || 1; g.inv.forEach((x, k) => { if (x === id && n > 0) { g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; n--; } }); g.dirty = true; };
+    const bankCanStore = (id: string) => !!g.bank[id] || Object.keys(g.bank).length < 200;
+    api.deposit = (i?: number | string) => { const k = Number(i); const id = g.inv[k]; if (!id) return; if (!bankCanStore(id)) { msg("Banken är full. Ta bort en föremålstyp innan du sätter in fler."); return; } g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; g.dirty = true; };
+    api.depositAll = () => { let stored = 0, skipped = 0; g.inv.forEach((id, k) => { if (!id) return; if (!bankCanStore(id)) { skipped++; return; } g.bank[id] = (g.bank[id] || 0) + 1; g.inv[k] = null; stored++; }); if (skipped) msg("Banken är full. " + skipped + " föremål blev kvar i packningen."); else if (stored) msg("Du satte in " + stored + " föremål i banken."); g.dirty = true; };
+    api.depositItem = (a?: number | string) => { const [id, ns] = String(a).split("|"); let n = Number(ns) || 1, stored = 0; if (!bankCanStore(id)) { msg("Banken är full. Föremålet blev kvar i packningen."); return; } g.inv.forEach((x, k) => { if (x === id && n > 0) { g.inv[k] = null; g.bank[id] = (g.bank[id] || 0) + 1; n--; stored++; } }); if (stored) g.dirty = true; };
     api.withdrawN = (a?: number | string) => { const [id, ns] = String(a).split("|"); let n = Math.min(Number(ns) || 1, g.bank[id] || 0), got = 0; while (n > 0 && addItem(id)) { g.bank[id]--; n--; got++; } if (!g.bank[id]) delete g.bank[id]; if (n > 0 && !got) msg("Packningen är full."); else if (n > 0) msg("Packningen blev full."); g.dirty = true; };
     api.withdraw = (id?: number | string) => { const s = String(id); if (!g.bank[s]) return; if (!addItem(s)) { msg("Packningen är full."); return; } g.bank[s]--; if (!g.bank[s]) delete g.bank[s]; };
     api.buy = (id?: number | string) => {
