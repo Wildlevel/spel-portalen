@@ -1,0 +1,26 @@
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: "sv-SE" });
+const A = await ctx.newPage();
+await A.goto("https://wildlevel.github.io/spelportalen-sverige/", { waitUntil: "networkidle" });
+await A.getByText("Lyktdalen", { exact: true }).first().click();
+await A.waitForTimeout(2500);
+await A.getByRole("button", { name: /Börja äventyret|Fortsätt äventyret/ }).first().click();
+await A.waitForTimeout(3000);
+const cdp = await ctx.newCDPSession(A);
+await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
+const frames = [];
+cdp.on("Page.screencastFrame", (f) => { frames.push({ t: Date.now(), data: f.data }); cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {}); });
+await A.waitForTimeout(1500);
+await A.getByTestId("lykt-chat-btn").click();
+await A.getByTestId("lykt-chat-input").fill("Hej fran spelare 1!");
+const tSend = Date.now();
+await A.getByTestId("lykt-chat-send").click();
+const log = [];
+for (let i = 0; i < 16; i++) { log.push([Date.now() - tSend, await A.evaluate(() => [...document.querySelectorAll("[data-mp-bubble]")].map((d) => d.style.display + ":" + d.textContent).join("|"))]); await new Promise((r) => setTimeout(r, 400)); }
+await cdp.send("Page.stopScreencast");
+console.log(JSON.stringify(log));
+console.log("frames", frames.length, frames.map((f) => f.t - tSend).join(","));
+frames.forEach((f, i) => fs.writeFileSync("/workspace/spelportal-web/verify/sc-" + String(i).padStart(2, "0") + ".png", Buffer.from(f.data, "base64")));
+await browser.close(); process.exit(0);

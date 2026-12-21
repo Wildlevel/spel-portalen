@@ -1,0 +1,88 @@
+{
+ "status": [
+  200,
+  200
+ ],
+ "sw": "https://wildlevel.github.io/spelportalen-sverige/",
+ "manifestLink": "https://wildlevel.github.io/spelportalen-sverige/manifest.webmanifest",
+ "onlineA": "● 2 online",
+ "onlineB": "● 2 online",
+ "flytta": [
+  {
+   "kind": "skogstrad",
+   "id": 28,
+   "tile": "13,12",
+   "placeModeOpened": false,
+   "toastShown": true
+  },
+  {
+   "kind": "stenblock",
+   "id": 84,
+   "tile": "13,6",
+   "placeModeOpened": false,
+   "toastShown": true
+  }
+ ],
+ "natureUnchangedAfterFlytta": true,
+ "chop": {
+  "treesBefore": 57,
+  "treesAfter": 56,
+  "treeGone": true,
+  "traBefore": 10,
+  "traAfter": 12
+ },
+ "bubbleA": "Hej Bertil, vill du byta? @ translate(242px, 592px) translate(-50%, -100%)",
+ "unreadB": "1",
+ "chatB": [
+  "Anna: Hej Bertil, vill du byta?"
+ ],
+ "tradeBadgeB": "1",
+ "incomingB": "INKOMMANDE BYTE\nAnna erbjuder 2 Trä mot 1 Sten\nAcceptera byte\nNeka",
+ "trade": {
+  "A": {
+   "tra": -2,
+   "sten": 1
+  },
+  "B": {
+   "tra": 2,
+   "sten": -1
+  },
+  "a0": {
+   "tra": 12,
+   "sten": 10
+  },
+  "a1": {
+   "tra": 10,
+   "sten": 11
+  },
+  "b0": {
+   "tra": 10,
+   "sten": 10
+  },
+  "b1": {
+   "tra": 12,
+   "sten": 9
+  }
+ },
+ "toastB": "Byte klart! Du fick 2 Trä av Anna",
+ "toastA": "Byte klart! Du fick 1 Sten av Bertil",
+ "listingA": "Bertil\nGer 1 Sten → Söker 1 Trä\nByt nu",
+ "board": {
+  "A": {
+   "tra": -1,
+   "sten": 1
+  },
+  "B": {
+   "tra": 1,
+   "sten": -1
+  }
+ },
+ "pillsA": "‹ Spel 1 80 0 9 12 + − Bygg Flytta Arbetare Skörda allt (2) × 1 ● 2 online 🤝 Ha",
+ "layout": {
+  "onlineTop": 63,
+  "chatBottom": 182,
+  "canvasTop": 53,
+  "canvasBottom": 779
+ },
+ "errors": []
+}

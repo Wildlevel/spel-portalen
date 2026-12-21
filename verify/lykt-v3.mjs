@@ -1,0 +1,27 @@
+
+import { chromium } from "playwright-core";
+const URL_ = "https://spelportalen-sverige.netlify.app/?v=" + Date.now();
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "sv-SE" });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
+await page.goto(URL_, { waitUntil: "networkidle" });
+await page.waitForSelector("[data-testid=account-bar]", { timeout: 20000 });
+const menu = await page.evaluate(() => document.body.innerText.match(/Fjäderflykt|Rävstigen|Lyktdalen|Skördegården/g));
+console.log("menu", JSON.stringify([...new Set(menu)]));
+await page.getByText("Lyktdalen", { exact: true }).first().click();
+await page.waitForFunction(() => [...document.querySelectorAll("button")].some(b => /äventyret/.test(b.textContent)), null, { timeout: 180000 });
+await page.waitForTimeout(1000);
+await page.locator("button", { hasText: "äventyret" }).first().tap();
+await page.waitForTimeout(7000);
+await page.screenshot({ path: "/workspace/aventyr-game/live-v3-lyktdalen-mobil.png" });
+await page.locator("button", { hasText: "Karta" }).first().tap();
+await page.waitForTimeout(1500);
+const r = await page.evaluate(() => { const s = [...document.querySelectorAll("svg")].find(e => e.getAttribute("viewBox") === "0 0 192 192"); const b = s.getBoundingClientRect(); return [b.x, b.y, b.width]; });
+await page.touchscreen.tap(r[0] + 99.5 / 192 * r[2], r[1] + 122 / 192 * r[2]);
+await page.waitForTimeout(24000);
+await page.screenshot({ path: "/workspace/aventyr-game/live-v3-lyktdalen-kust.png" });
+console.log("errors", errors.length, JSON.stringify(errors.slice(0, 5)));
+await browser.close();

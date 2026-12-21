@@ -1,0 +1,11 @@
+import { chromium } from "playwright-core";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+const p = await ctx.newPage();
+await p.goto(process.argv[2], { waitUntil: "networkidle" });
+await p.getByText("Skördegården", { exact: true }).first().click();
+await p.waitForTimeout(2000);
+const r = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem("skordegarden-v1")).d; const cv = document.querySelector("canvas").getBoundingClientRect(); return { cv: [cv.left, cv.top, cv.width, cv.height], nat: o.objs.filter((q) => q.k === "skogstrad" || q.k === "stenblock").map((q) => q.k[0] + q.x + "," + q.y).join(" "), exp: o.exp }; });
+console.log(JSON.stringify(r));
+await p.screenshot({ path: "/workspace/spelportal-web/verify/sk-dbg.png" });
+await browser.close();

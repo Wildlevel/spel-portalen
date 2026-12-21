@@ -1,0 +1,24 @@
+{
+ "statusA": 200,
+ "statusB": 200,
+ "onlineA": "2 online",
+ "onlineB": "1 online",
+ "tagsA_start": [
+  "Resenär 86 · Nv 1@translate(135px, 382.767px)"
+ ],
+ "tagsB_start": [
+  "Vandrare 50 · Nv 1@translate(132px, 382.763px)"
+ ],
+ "bubblesA_right_after_chat": [],
+ "bubblesA": [],
+ "unreadA": "1",
+ "tagsA_afterWalk": [
+  "Resenär 86 · Nv 1@translate(152.217px, 432.045px)"
+ ],
+ "chatA": "Lyktbärare 82 lämnade Lyktdalen\nUpptäckare 10 lämnade Lyktdalen\nResenär 86 kom till Lyktdalen\nResenär 86: Hej från spelare 2!",
+ "chatB": "Du: Hej från spelare 2!\nVandrare 50: Hej spelare 2, välkommen!",
+ "onlineA_afterBleft": "1 online",
+ "tagsA_afterBleft": [],
+ "errors": []
+}
+exit 0

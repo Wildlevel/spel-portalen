@@ -1,0 +1,21 @@
+import { chromium } from "playwright-core";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const mk = async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "sv-SE" });
+  const page = await ctx.newPage();
+  await page.goto("https://wildlevel.github.io/spelportalen-sverige/", { waitUntil: "networkidle" });
+  await page.getByText("Lyktdalen", { exact: true }).first().click();
+  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: /Börja äventyret|Fortsätt äventyret/ }).first().click();
+  await page.waitForTimeout(1500);
+  return page;
+};
+const A = await mk(), B = await mk();
+await A.waitForTimeout(4000);
+await B.getByTestId("lykt-chat-btn").click();
+await B.getByTestId("lykt-chat-input").fill("Hej från spelare 2!");
+await B.getByTestId("lykt-chat-send").click();
+await A.waitForFunction(() => [...document.querySelectorAll("[data-mp-bubble]")].some((d) => d.style.display !== "none" && d.textContent.includes("Hej")), null, { timeout: 15000 });
+console.log(JSON.stringify(await A.evaluate(() => [...document.querySelectorAll("[data-mp-bubble],[data-mp-tag]")].map((d) => { const r = d.getBoundingClientRect(); const cs = getComputedStyle(d); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: d.textContent, disp: d.style.display, rect: [r.left, r.top, r.width, r.height].map(Math.round), op: cs.opacity, vis: cs.visibility, z: cs.zIndex, topEl: top ? top.tagName + "." + top.className + ":" + (top.textContent || "").slice(0, 30) : null, parent: d.parentElement.outerHTML.slice(0, 120) }; }))));
+await A.screenshot({ path: "/workspace/spelportal-web/verify/mp-bub-check.png" });
+await browser.close(); process.exit(0);
