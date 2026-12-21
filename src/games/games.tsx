@@ -6494,7 +6494,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
   const grid = (children: ReactNode) => <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>{children}</div>;
   const recipeRows = (smith: boolean) => (smith ? L_SMITH : L_SMELT).map((r, i) => {
     const have = Object.keys(r.need).map((k) => (g ? g.inv.filter((x) => x === k).length : 0) + "/" + r.need[k] + " " + LIT[k].n.toLowerCase()).join(", ");
-    const ok = lv("smide") >= r.lvl && Object.keys(r.need).every((k) => (g ? g.inv.filter((x) => x === k).length : 0) >= r.need[k]);
+    const ok = lv("smide") >= r.lvl && !!g?.inv.some((x) => !x) && Object.keys(r.need).every((k) => (g ? g.inv.filter((x) => x === k).length : 0) >= r.need[k]);
     return (
       <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 4px", borderBottom: "1px solid rgba(255,255,255,0.06)", opacity: lv("smide") >= r.lvl ? 1 : 0.5 }}>
         <LIco k={LIT[r.out].ic} c={LIT[r.out].c} s={30} />
@@ -6502,7 +6502,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
           <div style={{ fontWeight: 700 }}>{LIT[r.out].n}</div>
           <div style={{ fontSize: 12, color: sub }}>{have} · Smide {r.lvl}</div>
         </div>
-        <button style={ok ? btnGold : btn} onClick={() => api.craft && api.craft((smith ? "s" : "m") + i)}>{smith ? "Smid" : "Smält"}</button>
+        <button disabled={!ok} style={{ ...(ok ? btnGold : btn), opacity: ok ? 1 : 0.45, cursor: ok ? "pointer" : "not-allowed" }} onClick={() => api.craft && api.craft((smith ? "s" : "m") + i)}>{smith ? "Smid" : "Smält"}</button>
       </div>
     );
   });
