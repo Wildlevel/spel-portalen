@@ -5894,9 +5894,16 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
     const onUp = (e: globalThis.PointerEvent) => {
       const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
       if (p && !dragged && ptrs.size === 0) { const r = cv.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); }
+      if (ptrs.size === 0) { pinch0 = 0; dragged = false; }
+    };
+    // A cancelled touch is not a tap; it can happen during app switching or interrupted gestures.
+    const onCancel = (e: globalThis.PointerEvent) => {
+      ptrs.delete(e.pointerId);
+      if (ptrs.size === 0) { pinch0 = 0; dragged = false; }
+      else if (ptrs.size === 1) { pinch0 = 0; dragged = true; }
     };
     const onWheel = (e: WheelEvent) => { e.preventDefault(); g.cam.dist = Math.max(6, Math.min(26, g.cam.dist * Math.exp(e.deltaY * 0.001))); };
-    cv.addEventListener("pointerdown", onDown); cv.addEventListener("pointermove", onMove); cv.addEventListener("pointerup", onUp); cv.addEventListener("pointercancel", onUp);
+    cv.addEventListener("pointerdown", onDown); cv.addEventListener("pointermove", onMove); cv.addEventListener("pointerup", onUp); cv.addEventListener("pointercancel", onCancel);
     cv.addEventListener("wheel", onWheel, { passive: false });
 
     /* ----- labels ----- */
@@ -6409,7 +6416,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
       alive = false; cancelAnimationFrame(raf);
       if (g.playing) saveNow();
       document.removeEventListener("visibilitychange", onHide);
-      cv.removeEventListener("pointerdown", onDown); cv.removeEventListener("pointermove", onMove); cv.removeEventListener("pointerup", onUp); cv.removeEventListener("pointercancel", onUp); cv.removeEventListener("wheel", onWheel);
+      cv.removeEventListener("pointerdown", onDown); cv.removeEventListener("pointermove", onMove); cv.removeEventListener("pointerup", onUp); cv.removeEventListener("pointercancel", onCancel); cv.removeEventListener("wheel", onWheel);
       labels.forEach((l) => l.remove()); g.floats.forEach((f) => f.el.remove());
       mpLocalOv.tag.remove(); mpLocalOv.bub.remove(); for (const o2 of mpOv.values()) { o2.tag.remove(); o2.bub.remove(); }
       const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
