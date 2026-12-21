@@ -3969,8 +3969,8 @@ void main(){
     float ash=clamp((vM-1.0)*2.0,0.0,1.0); float sand=clamp((1.0-vM)*4.6,0.0,1.0);
     vec2 p=vW.xz;
     float n1=fbm(p*0.17), n2=vn(p*2.7), n3=vn(p*9.0), n4=vn(p*23.0);
-    vec3 g=mix(vec3(0.075,0.12,0.035),vec3(0.17,0.20,0.06),n1);
-    g=mix(g,vec3(0.22,0.19,0.08),smoothstep(0.55,0.8,fbm(p*0.06+3.0))*0.55);
+    vec3 g=mix(vec3(0.09,0.16,0.045),vec3(0.20,0.27,0.085),n1);
+    g=mix(g,vec3(0.29,0.25,0.105),smoothstep(0.55,0.8,fbm(p*0.06+3.0))*0.55);
     g*=0.75+0.3*n3+0.2*n4;
     float near=1.0-smoothstep(24.0,42.0,length(vW-uCam));
     vec4 ao4=texture2D(uAO,p/192.0);
@@ -6161,7 +6161,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
     /* ----- render ----- */
     let scale = 1, cw = 0, chh = 0;
     const sun: LV3 = (() => { const v = [-0.62, 0.5, 0.42], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l] as LV3; })();
-    const sunCol: LV3 = [3.4, 2.75, 2.05], skyA: LV3 = [0.25, 0.31, 0.42], gndA: LV3 = [0.13, 0.11, 0.085];
+    const sunCol: LV3 = [3.8, 3.15, 2.45], skyA: LV3 = [0.34, 0.43, 0.58], gndA: LV3 = [0.19, 0.16, 0.11];
     let bound: WebGLBuffer | null = null;
     const bindMesh = (m: LMesh, depth: boolean) => {
       if (bound === m.b) return; bound = m.b;
@@ -6756,7 +6756,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
     </div>
   ) : null;
   const mp = mpRef.current;
-  const mpOnline = mp ? mp.remotes.size + 1 : 1;
+  const mpOnline = mp && mp.connected ? mp.remotes.size + 1 : 0;
   const sendChatMsg = () => { const t = chatText.trim(); if (!t || !mp) return; mp.sendChat(t); setChatText(""); };
   const tabs: [LPanel, string, string][] = [["inv", "bag", "Packning"], ["skills", "stats", "Färdigheter"], ["gear", "shield", "Utrustning"], ["quests", "scroll", "Uppdrag"]];
   const recent = g ? g.msgs.filter((m) => now - m.at < 7).slice(-3) : [];
@@ -6793,7 +6793,7 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
             <div data-testid="lykt-chat" style={{ ...glass, position: "absolute", left: 10, right: 10, maxWidth: 380, bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)", background: "rgba(16,18,20,0.86)", padding: 8, display: "flex", flexDirection: "column", gap: 6, zIndex: 5 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <b style={{ fontSize: 14 }}>Chatt</b>
-                <span style={{ fontSize: 12, color: sub }}>· {mpOnline} online</span>
+                <span style={{ fontSize: 12, color: sub }}>· {mp && mp.connected ? mpOnline + " online" : "Offline"}</span>
                 <div style={{ flex: 1 }} />
                 {mp ? (editName ? (
                   <form onSubmit={(e) => { e.preventDefault(); mp.setName(nameDraft); setEditName(false); }} style={{ display: "flex", gap: 4 }}>
