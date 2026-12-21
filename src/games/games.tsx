@@ -6086,8 +6086,9 @@ function Lyktdalen({ onBack }: { onBack: () => void }) {
               A.ph = g.animT;
               if (A.t >= (smith ? 2.4 : 1.6)) {
                 A.t = 0;
-                // Keep the ingredients if the result cannot fit in the inventory.
-                if (!freeSlots()) { g.act = null; msg("Packningen är full. Gör plats innan du tillverkar."); }
+                // Ingredients are consumed first, so their slots can hold the output.
+                const freedSlots = Object.values(rec.need).reduce((sum, count) => sum + count, 0);
+                if (freeSlots() + freedSlots < 1) { g.act = null; msg("Packningen är full. Gör plats innan du tillverkar."); }
                 else {
                   for (const k in rec.need) removeItems(k, rec.need[k]);
                   addItem(rec.out); addXp("smide", rec.xp); msg("Du " + (smith ? "smider" : "smälter fram") + " " + LIT[rec.out].n.toLowerCase() + ".");
